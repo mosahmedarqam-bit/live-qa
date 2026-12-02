@@ -3,340 +3,380 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Match Review - Quality Dashboard</title>
+<title>Live Match Review · Hudl StatsBomb Style</title>
 <style>
   :root {
-    --bg: #0b0f15; --card: #121820; --card2: #0c1118; --line: #243040;
-    --txt: #e6edf5; --dim: #8b98a8; --acc: #ff6600; --acc-hover: #e65c00;
-    --ok: #2fbf71; --okbg: #10311f; --warn: #f0a63a; --warnbg: #38290d;
-    --err: #ef5b4c; --badbg: #3a1613; --live: #2f81f7; --livebg: #10223f;
+    --bg: #0c0d10; --card: #15171c; --card2: #1c1f26; --line: #2a2e38;
+    --txt: #f1f3f5; --dim: #8c95a6; --acc: #ff6600; --acc-h: #e65c00;
+    --ok: #2ecc71; --ok-bg: #122b1d; --warn: #f39c12; --warn-bg: #2e220d;
+    --err: #e74c3c; --err-bg: #2e1212;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
-  header { position: sticky; top: 0; z-index: 50; background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .badge-live { background: var(--badbg); color: var(--err); border: 1px solid var(--err); padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; animation: pulse 2s infinite; }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  body { margin: 0; background: var(--bg); color: var(--txt); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+  header { background: #111317; border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 50; }
+  .brand { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .brand span { color: var(--acc); }
   .sp { flex: 1; }
-  .wrap { max-width: 1380px; margin: 0 auto; padding: 20px; }
-  .controls { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; align-items: end; }
-  label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 5px; font-weight: 600; }
-  select, input { width: 100%; background: var(--card2); border: 1px solid var(--line); color: var(--txt); padding: 9px 11px; border-radius: 8px; font-size: 14px; }
-  select:focus, input:focus { outline: none; border-color: var(--acc); }
-  button { background: var(--acc); color: #fff; border: 0; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: .15s; }
-  button:hover { background: var(--acc-hover); }
-  button.sec { background: #1b2431; border: 1px solid #2b394c; color: var(--txt); }
-  button.sec:hover { background: #243044; }
-  .stats-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  .stat-chip { background: var(--card); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; font-size: 13px; cursor: pointer; }
-  .stat-chip.active { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc) inset; }
-  .stat-chip b { font-size: 16px; margin-left: 6px; }
-  .table-wrap { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 900px; }
-  th { background: #0f151d; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
-  td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  tr:hover td { background: rgba(255, 102, 0, .04); }
-  tr.row-live td:first-child { box-shadow: inset 4px 0 0 var(--ok); }
-  tr.row-alert td { background: rgba(239, 91, 76, .12) !important; }
-  .score-box { display: inline-flex; align-items: center; gap: 10px; background: var(--card2); border: 1px solid var(--line); padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 15px; }
-  .min-pill { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-  .min-live { background: var(--okbg); color: var(--ok); }
-  .min-ft { background: #243044; color: var(--dim); }
-  .min-pre { background: var(--warnbg); color: var(--warn); }
-  .red-card { display: inline-block; width: 10px; height: 14px; background: var(--err); border-radius: 2px; margin-left: 4px; vertical-align: middle; }
-  .links { display: flex; gap: 6px; }
-  .links a { text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); color: var(--txt); background: #1b2431; }
-  .links a:hover { border-color: var(--acc); color: var(--acc); }
-  .links a.iq { background: var(--livebg); border-color: #244a85; color: #7fb0ff; }
-  .check-btn { padding: 6px 10px; font-size: 12px; }
-  .check-btn.reviewed { background: var(--okbg); color: var(--ok); border: 1px solid var(--ok); }
-  #toast { position: fixed; bottom: 20px; right: 20px; background: var(--acc); color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 600; display: none; z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .btn { background: var(--acc); color: #fff; border: 0; padding: 9px 16px; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 13px; transition: .15s; }
+  .btn:hover { background: var(--acc-h); }
+  .btn-sec { background: var(--card2); border: 1px solid var(--line); color: var(--txt); }
+  .btn-sec:hover { border-color: var(--acc); }
+  .btn-ok { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px; }
+
+  .signin-box { max-width: 440px; margin: 60px auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 32px; text-align: center; }
+  .signin-box h2 { margin: 8px 0 4px; font-size: 22px; }
+  .signin-box p { color: var(--dim); margin: 0 0 24px; font-size: 13px; }
+  .field { text-align: left; margin-bottom: 16px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--dim); letter-spacing: .5px; margin-bottom: 6px; text-transform: uppercase; }
+  select, input[type="date"], input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--txt); padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none; }
+  select:focus, input:focus { border-color: var(--acc); }
+
+  .top-bar { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 20px; }
+  .match-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; transition: .2s; }
+  .match-card.done { border-color: #1f4e33; background: linear-gradient(180deg, #131d17 0%, var(--card) 100%); }
+  .mc-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .mc-time { font-weight: 700; font-size: 15px; min-width: 80px; }
+  .mc-teams { font-size: 16px; font-weight: 700; }
+  .mc-sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .links-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .link-input-wrap { position: relative; display: flex; align-items: center; }
+  .link-input-wrap input { padding-right: 32px; font-size: 13px; }
+  .link-input-wrap.valid input { border-color: #266341; }
+  .check-mark { position: absolute; right: 10px; color: var(--ok); font-weight: bold; }
+  .mc-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .pill-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #266341; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }
+  .stat-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+  .stat-card .lbl { font-size: 11px; color: var(--dim); font-weight: 700; text-transform: uppercase; }
+  .stat-card .val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .diff-controls { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  th { background: #1a1d24; color: var(--dim); font-size: 11px; text-transform: uppercase; padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+  td { padding: 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .badge-match { background: var(--ok-bg); color: var(--ok); border: 1px solid #266341; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
+  .badge-diff { background: var(--warn-bg); color: var(--warn); border: 1px solid #6e4e16; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
+  .hidden { display: none !important; }
+  .bm-box { background: #161b26; border: 1px dashed #3b4c6b; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .bm-link { background: #2563eb; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 6px; font-weight: 700; cursor: grab; white-space: nowrap; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Live Match Review <span class="badge-live">LIVE QA</span></h1>
-  <span id="lastSync" style="color:var(--dim);font-size:12px;">Not synced yet</span>
+  <div class="brand"><span>●</span> Live Match Review</div>
+  <div id="headerMeta" style="color:var(--dim); font-size:13px;"></div>
   <div class="sp"></div>
-  <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--txt)">
-    <input type="checkbox" id="soundToggle" checked style="width:auto"> Goal / Red Card Alert Sound
-  </label>
-  <button class="sec" onclick="toggleApiModal()">API Setup</button>
+  <button id="backBtn" class="btn btn-sec hidden" onclick="showListView()">← Back to Matches</button>
+  <button id="reviewedTopBtn" class="btn btn-sec hidden" onclick="toggleReviewedCurrent()">Reviewed</button>
+  <button class="btn btn-sec" onclick="loadMatches()">Update</button>
 </header>
 
 <div class="wrap">
-  <div id="apiModal" style="display:none;background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:16px;margin-bottom:16px;">
-    <label>Google Apps Script Web App URL</label>
-    <div style="display:flex;gap:8px;">
-      <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/...../exec">
-      <button onclick="saveApiUrl()">Save & Connect</button>
+  <div id="signinView" class="signin-box">
+    <div style="color:var(--acc); font-weight:800; font-size:18px;">Live Match Review</div>
+    <h2>Compare FotMob and IQ</h2>
+    <p>Select your name and date to load your assigned matches</p>
+    <div class="field">
+      <label>Your Name</label>
+      <select id="signinName"><option value="">Loading reviewers...</option></select>
     </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="signinDate">
+    </div>
+    <button class="btn" style="width:100%; padding:12px;" onclick="enterDashboard()">Show my matches</button>
   </div>
 
-  <div class="controls">
-    <div>
-      <label>Quality Reviewer</label>
-      <select id="reviewerSelect" onchange="loadMatches()">
-        <option value="ALL">All Reviewers (Team View)</option>
-      </select>
+  <div id="listView" class="hidden">
+    <div class="bm-box">
+      <div>
+        <strong>⚡ أداة سحب بيانات IQ مجاناً (مرة واحدة):</strong> اسحب الزرار الأزرق ده لشريط المفضلة (Bookmarks Bar) عندك، ولما تفتح أي ماتش على <code>iq-live.statsbomb.com</code> اضغط عليه هيبعت أحداث IQ للداشبورد فوراً!
+      </div>
+      <a id="bookmarkletBtn" class="bm-link" href="#">📊 Sync IQ to QA</a>
     </div>
-    <div>
-      <label>Match Date (Cairo)</label>
-      <input type="date" id="dateInput" onchange="loadMatches()">
+
+    <div class="top-bar">
+      <div class="field" style="margin:0;">
+        <label>Your Name</label>
+        <select id="listName"></select>
+      </div>
+      <div class="field" style="margin:0;">
+        <label>Date</label>
+        <input type="date" id="listDate">
+      </div>
+      <button class="btn" onclick="loadMatches()">Show my matches</button>
     </div>
-    <div>
-      <label>Auto-Refresh Interval</label>
-      <select id="intervalSelect" onchange="resetTimer()">
-        <option value="20000" selected>Every 20 seconds</option>
-        <option value="45000">Every 45 seconds</option>
-        <option value="0">Manual only</option>
-      </select>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button onclick="loadMatches()" style="flex:1">Refresh Now</button>
-    </div>
+
+    <div id="matchesSummary" style="color:var(--dim); margin-bottom:14px; font-size:13px;"></div>
+    <div id="matchesContainer"></div>
   </div>
 
-  <div class="stats-bar">
-    <div class="stat-chip active" onclick="setFilter('ALL', this)">Total Matches <b id="cntAll">0</b></div>
-    <div class="stat-chip" onclick="setFilter('LIVE', this)" style="color:var(--ok)">In Play (Live) <b id="cntLive">0</b></div>
-    <div class="stat-chip" onclick="setFilter('PRE', this)" style="color:var(--warn)">Upcoming <b id="cntPre">0</b></div>
-    <div class="stat-chip" onclick="setFilter('FT', this)">Finished <b id="cntFt">0</b></div>
-  </div>
+  <div id="diffView" class="hidden">
+    <div style="text-align:center; margin-bottom:10px;">
+      <div id="diffTitle" style="font-size:22px; font-weight:800;"></div>
+      <div style="margin-top:6px;">
+        <span id="diffScore" style="font-size:24px; font-weight:800; color:var(--acc);">0 - 0</span>
+        <a id="diffOpenIq" href="#" target="_blank" style="color:var(--acc); margin-left:12px; font-size:13px; text-decoration:none;">Open IQ link ↗</a>
+      </div>
+    </div>
 
-  <div class="table-wrap">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">Rows</div><div class="val" id="statRows">0</div></div>
+      <div class="stat-card"><div class="lbl">Matched</div><div class="val" id="statMatched" style="color:var(--ok);">0</div></div>
+      <div class="stat-card"><div class="lbl">Need a decision</div><div class="val" id="statDiffs" style="color:var(--warn);">0</div></div>
+      <div class="stat-card"><div class="lbl">IQ Only</div><div class="val" id="statIqOnly">0</div></div>
+    </div>
+
+    <div class="diff-controls">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+        <input type="checkbox" id="diffOnlyChk" onchange="renderDiffTable()"> Differences only
+      </label>
+      <div class="sp"></div>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim);">
+        <input type="checkbox" id="soundChk" checked> Sound Alert
+      </label>
+      <button class="btn btn-sec" onclick="refreshCurrentDiff()">↻ Sync Live FotMob & IQ</button>
+    </div>
+
     <table>
       <thead>
         <tr>
-          <th>Match ID & Time</th>
-          <th>Teams & Competition</th>
-          <th>FotMob Live Status</th>
-          <th>Reviewer</th>
-          <th>Quick Open</th>
-          <th>QA Status</th>
+          <th style="width:18%;">Fact / Minute</th>
+          <th style="width:32%;">FotMob</th>
+          <th style="width:32%;">IQ</th>
+          <th style="width:18%;">Action</th>
         </tr>
       </thead>
-      <tbody id="tbody">
-        <tr><td colspan="6" style="text-align:center;color:var(--dim);padding:30px;">Loading matches...</td></tr>
-      </tbody>
+      <tbody id="diffTbody"></tbody>
     </table>
   </div>
 </div>
 
-<div id="toast"></div>
-
 <script>
-  // الصق الرابط بتاعك بين علامتين التنصيص هنا
-  const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxLWvSXOwRgboTBfegDTmve6mHrLJVp9-UxIzobrRlWsOFwaEVAournQv-B5gn_KrxH/exec"; 
+// ضع رابط Google Apps Script Web App الجديد الخاص بك بين علامتين التنصيص هنا
+const API_URL = "https://script.google.com/macros/s/AKfycbwiDg0hcv8mRZM9KOuRxAKA4ywIYo5faZTE2RJwmhoR-J_Z_jiPDrDwft7itBN6Dej6/exec";
 
-  let API_URL = (DEFAULT_API_URL && DEFAULT_API_URL !== "PUT_YOUR_URL_HERE") ? DEFAULT_API_URL : (localStorage.getItem("qa_api_url") || "");
-  let allMatches = [];
-  let currentFilter = "ALL";
-  let previousScores = {};
-  let timerId = null;
+let currentMatches = [];
+let activeMatch = null;
+let activeDiffRows = [];
 
-  const todayCairo = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
-  document.getElementById("dateInput").value = todayCairo;
+const todayCairo = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+document.getElementById("signinDate").value = todayCairo;
+document.getElementById("listDate").value = todayCairo;
 
-  if (!API_URL) {
-    document.getElementById("apiModal").style.display = "block";
-  } else {
-    document.getElementById("apiUrlInput").value = API_URL;
-    init();
-  }
+const bmCode = `javascript:(function(){
+  const m = location.pathname.match(/\\/(\\d+)/);
+  if(!m){ alert('افتح صفحة الماتش على IQ أولاً'); return; }
+  const matchId = m[1];
+  const textRows = Array.from(document.querySelectorAll('[class*="event"], [class*="row"], tr')).map(el => el.innerText.trim()).filter(t => t && t.length < 180);
+  const payload = { extractedAt: new Date().toISOString(), rawEvents: textRows.slice(0, 120) };
+  fetch('${API_URL}', {
+    method: 'POST',
+    body: JSON.stringify({ match_id: matchId, iq_url: location.href, iq_payload: payload })
+  }).then(r=>r.json()).then(d=>{
+    alert(d.ok ? '✅ تم إرسال بيانات IQ للماتش ' + matchId + ' بنجاح!' : '❌ خطأ: ' + d.error);
+  });
+})();`;
+document.getElementById("bookmarkletBtn").href = bmCode;
 
-  function toggleApiModal() {
-    const el = document.getElementById("apiModal");
-    el.style.display = el.style.display === "none" ? "block" : "none";
-  }
+async function init() {
+  try {
+    const res = await fetch(`${API_URL}?action=reviewers`);
+    const data = await res.json();
+    const opts = `<option value="">Select your name</option><option value="ALL">All Reviewers (Team View)</option>` +
+      (data.reviewers || []).map(r => `<option value="${r}">${r}</option>`).join("");
+    document.getElementById("signinName").innerHTML = opts;
+    document.getElementById("listName").innerHTML = opts;
 
-  function saveApiUrl() {
-    const val = document.getElementById("apiUrlInput").value.trim();
-    if (!val) return;
-    API_URL = val;
-    localStorage.setItem("qa_api_url", val);
-    document.getElementById("apiModal").style.display = "none";
-    init();
-  }
-
-  async function init() {
-    await loadReviewers();
-    await loadMatches();
-    resetTimer();
-  }
-
-  async function loadReviewers() {
-    try {
-      const res = await fetch(`${API_URL}?action=reviewers`);
-      const list = await res.json();
-      const sel = document.getElementById("reviewerSelect");
-      sel.innerHTML = `<option value="ALL">All Reviewers (Team View)</option>`;
-      list.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        sel.appendChild(opt);
-      });
-    } catch (e) {
-      console.error("Failed loading reviewers", e);
+    const savedName = localStorage.getItem("qa_reviewer_name");
+    if (savedName) {
+      document.getElementById("signinName").value = savedName;
+      document.getElementById("listName").value = savedName;
     }
+  } catch (e) {
+    document.getElementById("signinName").innerHTML = `<option value="ALL">All Reviewers</option>`;
+  }
+}
+
+function enterDashboard() {
+  const name = document.getElementById("signinName").value;
+  const date = document.getElementById("signinDate").value;
+  if (!name) { alert("اختار اسمك الأول"); return; }
+  localStorage.setItem("qa_reviewer_name", name);
+  document.getElementById("listName").value = name;
+  document.getElementById("listDate").value = date;
+  document.getElementById("signinView").classList.add("hidden");
+  document.getElementById("listView").classList.remove("hidden");
+  loadMatches();
+}
+
+async function loadMatches() {
+  const name = document.getElementById("listName").value;
+  const date = document.getElementById("listDate").value;
+  localStorage.setItem("qa_reviewer_name", name);
+  document.getElementById("headerMeta").textContent = `${name} · ${date}`;
+  const container = document.getElementById("matchesContainer");
+  container.innerHTML = `<div style="color:var(--dim); padding:30px; text-align:center;">Loading matches...</div>`;
+
+  const res = await fetch(`${API_URL}?action=matches&date=${encodeURIComponent(date)}&reviewer=${encodeURIComponent(name)}`);
+  const data = await res.json();
+  currentMatches = data.matches || [];
+  document.getElementById("matchesSummary").textContent = `${currentMatches.length} matches · ${date}`;
+
+  if (!currentMatches.length) {
+    container.innerHTML = `<div style="color:var(--dim); padding:30px; text-align:center;">No matches found for this date/reviewer.</div>`;
+    return;
   }
 
-  async function loadMatches() {
-    if (!API_URL) return;
-    const date = document.getElementById("dateInput").value;
-    const reviewer = document.getElementById("reviewerSelect").value;
-    document.getElementById("lastSync").textContent = "Syncing...";
+  container.innerHTML = currentMatches.map((m, idx) => `
+    <div class="match-card ${m.reviewed ? 'done' : ''}" id="card_${m.match_id}">
+      <div class="mc-head">
+        <div class="mc-time">${m.ko_time || '--:--'}</div>
+        <div>
+          <div class="mc-teams">${m.home_team} <span style="color:var(--dim); font-weight:400;">v</span> ${m.away_team}</div>
+          <div class="mc-sub">${m.match_id} · ${m.competition} · Reviewer: <strong>${m.reviewer}</strong></div>
+        </div>
+        <div class="sp"></div>
+        ${m.reviewed ? `<span class="pill pill-ok">Reviewed</span>` : ''}
+      </div>
 
-    try {
-      const res = await fetch(`${API_URL}?action=matches&date=${date}&reviewer=${encodeURIComponent(reviewer)}`);
-      const data = await res.json();
-      allMatches = data.matches || [];
-      checkForEvents(allMatches);
-      renderTable();
-      document.getElementById("lastSync").textContent = "Last sync: " + new Date().toLocaleTimeString();
-    } catch (e) {
-      document.getElementById("lastSync").textContent = "Sync Error!";
-    }
-  }
+      <div class="links-grid">
+        <div class="link-input-wrap ${m.fotmob_url ? 'valid' : ''}">
+          <input type="text" id="fm_${m.match_id}" value="${m.fotmob_url}" placeholder="Paste FotMob match URL here...">
+          ${m.fotmob_url ? '<span class="check-mark">✓</span>' : ''}
+        </div>
+        <div class="link-input-wrap ${m.iq_url ? 'valid' : ''}">
+          <input type="text" id="iq_${m.match_id}" value="${m.iq_url}">
+          <span class="check-mark">✓</span>
+        </div>
+      </div>
 
-  function checkForEvents(matches) {
-    let alertMsg = "";
-    matches.forEach(m => {
-      if (!m.live) return;
-      const key = m.matchId;
-      const sig = `${m.live.homeScore}-${m.live.awayScore}|R:${m.live.redCardsHome}-${m.live.redCardsAway}`;
-      if (previousScores[key] && previousScores[key] !== sig) {
-        alertMsg = `🚨 EVENT UPDATE: ${m.homeTeam} ${m.live.homeScore} - ${m.live.awayScore} ${m.awayTeam}`;
-        m._justUpdated = true;
-      }
-      previousScores[key] = sig;
+      <div class="mc-actions">
+        <button class="btn btn-sec" onclick="saveLinks('${m.match_id}')">Save & Prepare links</button>
+        <button class="btn" onclick="openDiffEngine(${idx})">Open Auto-Diff</button>
+        <a class="btn btn-sec" href="${m.iq_url}" target="_blank" style="text-decoration:none;">Open IQ ↗</a>
+        ${m.fotmob_url ? `<a class="btn btn-sec" href="${m.fotmob_url}" target="_blank" style="text-decoration:none;">Open FotMob ↗</a>` : ''}
+      </div>
+    </div>
+  `).join("");
+}
+
+async function saveLinks(matchId) {
+  const fm = document.getElementById(`fm_${matchId}`).value.trim();
+  const iq = document.getElementById(`iq_${matchId}`).value.trim();
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ match_id: matchId, fotmob_url: fm, iq_url: iq })
+  });
+  loadMatches();
+}
+
+async function openDiffEngine(idx) {
+  activeMatch = currentMatches[idx];
+  document.getElementById("listView").classList.add("hidden");
+  document.getElementById("diffView").classList.remove("hidden");
+  document.getElementById("backBtn").classList.remove("hidden");
+  document.getElementById("reviewedTopBtn").classList.remove("hidden");
+  document.getElementById("reviewedTopBtn").className = activeMatch.reviewed ? "btn btn-ok" : "btn btn-sec";
+  document.getElementById("diffTitle").textContent = `${activeMatch.home_team} vs ${activeMatch.away_team}`;
+  document.getElementById("diffOpenIq").href = activeMatch.iq_url;
+  document.getElementById("headerMeta").textContent = `${activeMatch.match_id} · ${activeMatch.reviewer} · ${activeMatch.date}`;
+
+  await refreshCurrentDiff();
+}
+
+async function refreshCurrentDiff() {
+  if (!activeMatch) return;
+  const tbody = document.getElementById("diffTbody");
+  tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:30px; color:var(--dim);">Fetching live FotMob & IQ data and running Auto-Diff...</td></tr>`;
+
+  const fmUrl = document.getElementById(`fm_${activeMatch.match_id}`)?.value.trim() || activeMatch.fotmob_url;
+  const res = await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ match_id: activeMatch.match_id, fotmob_url: fmUrl, fetch_fotmob: !!fmUrl })
+  });
+  const data = await res.json();
+  const fm = data.fotmob || {};
+  const iq = activeMatch.iq_payload || { rawEvents: [] };
+
+  if (fm.score) document.getElementById("diffScore").textContent = `${fm.score} (${fm.status || 'FT'})`;
+
+  const rows = [];
+  const fmStartersCount = (fm.lineup?.homeStarters?.length || 0) + (fm.lineup?.awayStarters?.length || 0);
+  rows.push({
+    fact: "Lineup",
+    fotmob: fmStartersCount ? `${fmStartersCount} starters · ${fm.lineup.homeFormation} / ${fm.lineup.awayFormation}` : "No FotMob URL provided",
+    iq: iq.rawEvents.length ? "Synced from IQ Live" : "Waiting for IQ Sync Bookmarklet",
+    status: (fmStartersCount === 22 && iq.rawEvents.length) ? "matched" : "diff"
+  });
+
+  const fmEvents = fm.events || [];
+  fmEvents.forEach(ev => {
+    const iqMatch = iq.rawEvents.find(r => r.includes(String(ev.minute)) || (ev.player && r.toLowerCase().includes(ev.player.split(" ").pop().toLowerCase())));
+    rows.push({
+      fact: `${ev.minute}' | ${ev.type}`,
+      fotmob: `${ev.player} · ${ev.team} ${ev.detail ? '(' + ev.detail + ')' : ''}`,
+      iq: iqMatch || "Not found in synced IQ snapshot",
+      status: iqMatch ? "matched" : "diff"
     });
+  });
 
-    if (alertMsg) {
-      showToast(alertMsg);
-      if (document.getElementById("soundToggle").checked) playBeep();
-    }
+  activeDiffRows = rows;
+  const matchedCount = rows.filter(r => r.status === "matched").length;
+  const diffCount = rows.filter(r => r.status === "diff").length;
+
+  document.getElementById("statRows").textContent = rows.length;
+  document.getElementById("statMatched").textContent = matchedCount;
+  document.getElementById("statDiffs").textContent = diffCount;
+  document.getElementById("statIqOnly").textContent = 0;
+
+  renderDiffTable();
+}
+
+function renderDiffTable() {
+  const onlyDiffs = document.getElementById("diffOnlyChk").checked;
+  const list = onlyDiffs ? activeDiffRows.filter(r => r.status === "diff") : activeDiffRows;
+  const tbody = document.getElementById("diffTbody");
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:30px; color:var(--ok);">✓ 0 Differences found!</td></tr>`;
+    return;
   }
 
-  function setFilter(f, el) {
-    currentFilter = f;
-    document.querySelectorAll(".stat-chip").forEach(c => c.classList.remove("active"));
-    el.classList.add("active");
-    renderTable();
-  }
+  tbody.innerHTML = list.map(r => `
+    <tr>
+      <td><strong>${r.fact}</strong></td>
+      <td>${r.fotmob}</td>
+      <td>${r.iq}</td>
+      <td>${r.status === 'matched'
+        ? `<span class="badge-match">✓ Matched</span>`
+        : `<span class="badge-diff">⚠ Need a decision</span>`}</td>
+    </tr>
+  `).join("");
+}
 
-  function renderTable() {
-    let liveCnt = 0, preCnt = 0, ftCnt = 0;
+async function toggleReviewedCurrent() {
+  if (!activeMatch) return;
+  activeMatch.reviewed = !activeMatch.reviewed;
+  document.getElementById("reviewedTopBtn").className = activeMatch.reviewed ? "btn btn-ok" : "btn btn-sec";
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ match_id: activeMatch.match_id, reviewed: activeMatch.reviewed })
+  });
+}
 
-    const filtered = allMatches.filter(m => {
-      const isLive = m.live && m.live.started && !m.live.finished;
-      const isFt = m.live && m.live.finished;
-      if (isLive) liveCnt++;
-      else if (isFt) ftCnt++;
-      else preCnt++;
+function showListView() {
+  document.getElementById("diffView").classList.add("hidden");
+  document.getElementById("backBtn").classList.add("hidden");
+  document.getElementById("reviewedTopBtn").classList.add("hidden");
+  document.getElementById("listView").classList.remove("hidden");
+  loadMatches();
+}
 
-      if (currentFilter === "LIVE") return isLive;
-      if (currentFilter === "PRE") return !isLive && !isFt;
-      if (currentFilter === "FT") return isFt;
-      return true;
-    });
-
-    document.getElementById("cntAll").textContent = allMatches.length;
-    document.getElementById("cntLive").textContent = liveCnt;
-    document.getElementById("cntPre").textContent = preCnt;
-    document.getElementById("cntFt").textContent = ftCnt;
-
-    const tbody = document.getElementById("tbody");
-    if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--dim);padding:24px;">No matches found for this date/filter.</td></tr>`;
-      return;
-    }
-
-    const reviewedMap = JSON.parse(localStorage.getItem("qa_reviewed") || "{}");
-
-    tbody.innerHTML = filtered.map(m => {
-      const isLive = m.live && m.live.started && !m.live.finished;
-      const isFt = m.live && m.live.finished;
-      const rowClass = m._justUpdated ? "row-alert" : (isLive ? "row-live" : "");
-
-      let statusHtml = `<span style="color:var(--dim)">Not matched on FotMob</span>`;
-      if (m.live) {
-        const pillClass = isLive ? "min-live" : (isFt ? "min-ft" : "min-pre");
-        const rHome = m.live.redCardsHome ? `<span class="red-card" title="Red Card"></span>`.repeat(m.live.redCardsHome) : "";
-        const rAway = m.live.redCardsAway ? `<span class="red-card" title="Red Card"></span>`.repeat(m.live.redCardsAway) : "";
-        statusHtml = `
-          <div class="score-box">
-            <span>${m.live.homeScore} ${rHome}</span>
-            <span style="color:var(--dim)">:</span>
-            <span>${m.live.awayScore} ${rAway}</span>
-            <span class="min-pill ${pillClass}">${m.live.minute}</span>
-          </div>`;
-      }
-
-      const fotmobLink = m.live ? m.live.fotmobUrl : `https://www.fotmob.com/search?q=${encodeURIComponent(m.homeTeam)}`;
-      const iqLink = `https://iq.statsbomb.com/match/${m.matchId}`; 
-      const isRev = reviewedMap[m.matchId];
-
-      return `
-        <tr class="${rowClass}">
-          <td>
-            <b>${m.matchId}</b>
-            <div style="font-size:12px;color:var(--dim);margin-top:3px;">KO: ${m.koTime} (${m.liveReplay})</div>
-          </td>
-          <td>
-            <div style="font-weight:600">${m.homeTeam} vs ${m.awayTeam}</div>
-            <div style="font-size:12px;color:var(--dim);margin-top:3px;">${m.competition}</div>
-          </td>
-          <td>${statusHtml}</td>
-          <td><span style="background:#1b2431;padding:4px 8px;border-radius:6px;font-size:12px;">${m.reviewer || "-"}</span></td>
-          <td>
-            <div class="links">
-              <a href="${iqLink}" target="_blank" class="iq">Open IQ</a>
-              <a href="${fotmobLink}" target="_blank">FotMob</a>
-            </div>
-          </td>
-          <td>
-            <button class="sec check-btn ${isRev ? "reviewed" : ""}" onclick="toggleReviewed('${m.matchId}')">
-              ${isRev ? "✓ Checked" : "Mark Checked"}
-            </button>
-          </td>
-        </tr>`;
-    }).join("");
-  }
-
-  function toggleReviewed(id) {
-    const map = JSON.parse(localStorage.getItem("qa_reviewed") || "{}");
-    map[id] = !map[id];
-    localStorage.setItem("qa_reviewed", JSON.stringify(map));
-    renderTable();
-  }
-
-  function resetTimer() {
-    if (timerId) clearInterval(timerId);
-    const ms = parseInt(document.getElementById("intervalSelect").value, 10);
-    if (ms > 0) timerId = setInterval(loadMatches, ms);
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg;
-    t.style.display = "block";
-    setTimeout(() => { t.style.display = "none"; }, 6000);
-  }
-
-  function playBeep() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.25);
-    } catch (e) {}
-  }
+init();
 </script>
 </body>
 </html>
