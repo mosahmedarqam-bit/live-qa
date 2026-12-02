@@ -258,10 +258,14 @@ async function loadMatches() {
         <button class="btn btn-sec" onclick="saveLinks('${m.match_id}')">Save links</button>
         <button class="btn" onclick="openDiffEngine(${idx})">Open Auto-Diff</button>
         <a class="btn btn-sec" href="${m.iq_url}" target="_blank" style="text-decoration:none;">Open IQ ↗</a>
-        ${m.fotmob_url ? `<a class="btn btn-sec" href="${m.fotmob_url}" target="_blank" style="text-decoration:none;">Open FotMob ↗</a>` : ''}
+        <a class="btn btn-sec" href="https://www.fotmob.com/?q=${encodeURIComponent(m.home_team + ' ' + m.away_team)}" target="_blank" style="text-decoration:none;">Search FotMob ↗</a>
       </div>
     </div>
   `).join("");
+}
+
+function cleanTeamName(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 }
 
 async function autoFindLink(idx) {
@@ -269,31 +273,77 @@ async function autoFindLink(idx) {
   const input = document.getElementById(`fm_${m.match_id}`);
   input.value = "";
   input.placeholder = "Searching FotMob...";
-  const res = await fetch(API_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      match_id: m.match_id,
-      home_team: m.home_team,
-      away_team: m.away_team,
-      date: m.date,
-      auto_find_fotmob: true
-    })
-  });
-  const data = await res.json();
-  if (!data.fotmob_url) {
-    alert("لم يتم العثور على رابط تلقائي في FotMob، يمكنك لصقه يدوياً.");
+
+  const hKey = cleanTeamName(m.home_team);
+  const aKey = cleanTeamName(m.away_team);
+  let foundUrl = "";
+
+  // 1. محاولة البحث من المتصفح مباشرة عبر CORS Proxy في 3 أيام
+  if (m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date)) {
+    const base = new Date(m.date + "T12:00:00Z");
+    for (const offset of [0, -1, 1]) {
+      try {
+        const dStr = new Date(base.getTime() + offset * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
+        const target = encodeURIComponent(`https://www.fotmob.com/api/matches?date=${dStr}`);
+        const res = await fetch(`https://api.allorigins.win/raw?url=${target}`);
+        if (res.ok) {
+          const json = await res.json();
+          for (const lg of (json.leagues || [])) {
+            for (const item of (lg.matches || [])) {
+              const mH = cleanTeamName(item.home?.name);
+              const mA = cleanTeamName(item.away?.name);
+              if ((mH && (mH.includes(hKey) || hKey.includes(mH))) &&
+                  (mA && (mA.includes(aKey) || aKey.includes(mA)))) {
+                foundUrl = item.pageUrl ? `https://www.fotmob.com${item.pageUrl}` : `https://www.fotmob.com/matches/match/${item.id}`;
+                break;
+              }
+            }
+            if (foundUrl) break;
+          }
+        }
+        if (foundUrl) break;
+      } catch (e) {}
+    }
   }
-  loadMatches();
+
+  // 2. إذا لم يجد، يجرب السيرفر
+  if (!foundUrl) {
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          match_id: m.match_id,
+          home_team: m.home_team,
+          away_team: m.away_team,
+          date: m.date,
+          auto_find_fotmob: true
+        })
+      });
+      const data = await res.json();
+      foundUrl = data.fotmob_url || "";
+    } catch (e) {}
+  }
+
+  if (foundUrl) {
+    m.fotmob_url = foundUrl;
+    input.value = foundUrl;
+    input.parentElement.classList.add("valid");
+    await saveLinks(m.match_id);
+  } else {
+    input.placeholder = "Paste FotMob match URL here...";
+    window.open(`https://www.fotmob.com/?q=${encodeURIComponent(m.home_team + ' ' + m.away_team)}`, "_blank");
+  }
 }
 
 async function saveLinks(matchId) {
   const fm = document.getElementById(`fm_${matchId}`).value.trim();
   const iq = document.getElementById(`iq_${matchId}`).value.trim();
+  const m = currentMatches.find(x => x.match_id === matchId);
+  if (m) { m.fotmob_url = fm; m.iq_url = iq; }
   await fetch(API_URL, {
     method: "POST",
     body: JSON.stringify({ match_id: matchId, fotmob_url: fm, iq_url: iq })
   });
-  loadMatches();
 }
 
 async function openDiffEngine(idx) {
