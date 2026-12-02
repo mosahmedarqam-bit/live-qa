@@ -156,8 +156,7 @@
 </div>
 
 <script>
-// ضع رابط Google Apps Script Web App الجديد الخاص بك بين علامتين التنصيص هنا
-const API_URL = "https://script.google.com/macros/s/AKfycbwiDg0hcv8mRZM9KOuRxAKA4ywIYo5faZTE2RJwmhoR-J_Z_jiPDrDwft7itBN6Dej6/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwiDg0hcv8mRZM9KOurxAKA4ywlYo5faZTE2RJwmhoR-J_Z_jiPDrD/exec";
 
 let currentMatches = [];
 let activeMatch = null;
@@ -245,7 +244,7 @@ async function loadMatches() {
 
       <div class="links-grid">
         <div class="link-input-wrap ${m.fotmob_url ? 'valid' : ''}">
-          <input type="text" id="fm_${m.match_id}" value="${m.fotmob_url}" placeholder="Paste FotMob match URL here...">
+          <input type="text" id="fm_${m.match_id}" value="${m.fotmob_url}" placeholder="Paste FotMob match URL or click Auto-Find...">
           ${m.fotmob_url ? '<span class="check-mark">✓</span>' : ''}
         </div>
         <div class="link-input-wrap ${m.iq_url ? 'valid' : ''}">
@@ -255,13 +254,36 @@ async function loadMatches() {
       </div>
 
       <div class="mc-actions">
-        <button class="btn btn-sec" onclick="saveLinks('${m.match_id}')">Save & Prepare links</button>
+        <button class="btn btn-sec" onclick="autoFindLink(${idx})">🔍 Auto-Find FotMob</button>
+        <button class="btn btn-sec" onclick="saveLinks('${m.match_id}')">Save links</button>
         <button class="btn" onclick="openDiffEngine(${idx})">Open Auto-Diff</button>
         <a class="btn btn-sec" href="${m.iq_url}" target="_blank" style="text-decoration:none;">Open IQ ↗</a>
         ${m.fotmob_url ? `<a class="btn btn-sec" href="${m.fotmob_url}" target="_blank" style="text-decoration:none;">Open FotMob ↗</a>` : ''}
       </div>
     </div>
   `).join("");
+}
+
+async function autoFindLink(idx) {
+  const m = currentMatches[idx];
+  const input = document.getElementById(`fm_${m.match_id}`);
+  input.value = "";
+  input.placeholder = "Searching FotMob...";
+  const res = await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      match_id: m.match_id,
+      home_team: m.home_team,
+      away_team: m.away_team,
+      date: m.date,
+      auto_find_fotmob: true
+    })
+  });
+  const data = await res.json();
+  if (!data.fotmob_url) {
+    alert("لم يتم العثور على رابط تلقائي في FotMob، يمكنك لصقه يدوياً.");
+  }
+  loadMatches();
 }
 
 async function saveLinks(matchId) {
